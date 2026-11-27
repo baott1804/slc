@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Monitor Cloud - ESP32</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --primary: #0284c7; --success: #16a34a;
+      --warning: #d97706; --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; background: var(--card); padding: 14px 18px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    header h1 { font-size: 1.2rem; }
+    header p { font-size: 0.82rem; color: var(--muted); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: #dcfce7; color: var(--success);
+    }
+    .status-pill.offline { background: #fee2e2; color: var(--danger); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    .alert-panel {
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 14px;
+      border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534;
+      transition: all 0.25s ease;
+    }
+    .alert-panel.danger {
+      border: 2px solid #ef4444; background: #fef2f2; color: #991b1b;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+    }
+    .alert-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;
+    }
+    .alert-list { list-style: none; font-size: 0.86rem; }
+    .alert-list li { margin-top: 3px; font-weight: 500; }
+
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; }
+    .card-title { font-weight: 700; font-size: 0.96rem; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+    .bg-green { background: #dcfce7; color: var(--success); }
+    .bg-yellow { background: #fef3c7; color: var(--warning); }
+    .bg-red { background: #fee2e2; color: var(--danger); }
+    .bg-gray { background: #f1f5f9; color: var(--muted); }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+    .metrics-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center; }
+    .metric-box { background: #f8fafc; padding: 10px 4px; border-radius: 8px; border: 1px solid #f1f5f9; }
+    .metric-val { font-size: 1.12rem; font-weight: 700; }
+    .metric-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .bar-wrap { margin-top: 12px; }
+    .progress { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.3s, background 0.3s; }
+
+    .grid-settings { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .grid-settings { grid-template-columns: 1fr; } }
+
+    .control-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .control-row:last-child { border-bottom: none; }
+
+    .switch { position: relative; display: inline-block; width: 54px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+      transition: .3s; border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px;
+      background-color: white; transition: .3s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--success); }
+    input:checked + .slider:before { transform: translateX(26px); }
+
+    .threshold-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+    @media (max-width: 480px) { .threshold-grid { grid-template-columns: 1fr; } }
+    .field-box { background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .field-box label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field-input-row { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem; }
+    .field-input-row input {
+      width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 0.95rem; font-weight: 700;
+    }
+
+    .btn {
+      padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary);
+      color: white; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-save { background: var(--success); width: 100%; margin-top: 12px; padding: 10px; font-size: 0.9rem; }
+
+    .grid-bottom { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .grid-bottom { grid-template-columns: 1fr; } }
+    canvas { width: 100%; height: 200px; display: block; margin-top: 6px; }
+
+    .log-box {
+      background: #0f172a; color: #e2e8f0; font-family: monospace; font-size: 0.8rem;
+      padding: 12px; border-radius: 8px; height: 200px; overflow-y: auto;
+    }
+    .log-line { margin-bottom: 5px; }
+    .log-time { color: #38bdf8; }
+    .log-warn { color: #f87171; font-weight: bold; }
+    .log-ok { color: #4ade80; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>☀️ Solar Charge Cloud Monitor</h1>
+      <p>Giám sát & Điều khiển từ xa qua Internet • ESP32 & Firebase</p>
+    </div>
+    <div class="status-pill offline" id="connPill">
+      <span class="dot"></span>
+      <span id="connText">Đang kết nối Cloud...</span>
+    </div>
+  </header>
+
+  <div class="alert-panel" id="alertPanel">
+    <div class="alert-header">
+      <span id="alertTitle">✅ TRẠNG THÁI HỆ THỐNG: CHỜ DỮ LIỆU</span>
+      <span id="alertCount" style="font-size: 0.8rem;">0 cảnh báo</span>
+    </div>
+    <ul class="alert-list" id="alertList">
+      <li>Đang đồng bộ dữ liệu từ ESP32 qua Firebase...</li>
+    </ul>
+  </div>
+
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">1. Tấm Pin Mặt Trời</span>
+        <span class="badge bg-gray" id="solarBadge">--</span>
+      </div>
+      <div class="metrics">
+        <div class="metric-box"><div class="metric-val" id="solV">0.0 V</div><div class="metric-lbl">Điện áp</div></div>
+        <div class="metric-box"><div class="metric-val" id="solA">0.00 A</div><div class="metric-lbl">Dòng sạc</div></div>
+        <div class="metric-box"><div class="metric-val" id="solW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">2. Bình Ắc Quy (12V)</span>
+        <span class="badge bg-gray" id="battBadge">--</span>
+      </div>
+      <div class="metrics">
+        <div class="metric-box"><div class="metric-val" id="batV">0.0 V</div><div class="metric-lbl">Điện áp</div></div>
+        <div class="metric-box"><div class="metric-val" id="batA">0.00 A</div><div class="metric-lbl">Dòng nạp/xả</div></div>
+        <div class="metric-box"><div class="metric-val" id="batPct">0%</div><div class="metric-lbl">Dung lượng</div></div>
+      </div>
+      <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="battBar"></div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">3. Đầu Ra USB (2 Cổng)</span>
+        <span class="badge bg-gray" id="usbBadge">--</span>
+      </div>
+      <div class="metrics">
+        <div class="metric-box"><div class="metric-val" id="usbV">0.00 V</div><div class="metric-lbl">Áp ra USB</div></div>
+        <div class="metric-box"><div class="metric-val" id="usbA">0.00 A</div><div class="metric-lbl">Tổng dòng</div></div>
+        <div class="metric-box"><div class="metric-val" id="usbW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">4. Nhiệt Độ Hệ Thống</span>
+        <span class="badge bg-gray" id="tempBadge">--</span>
+      </div>
+      <div class="metrics-2">
+        <div class="metric-box"><div class="metric-val" id="tempVal">-- °C</div><div class="metric-lbl">Hiện tại</div></div>
+        <div class="metric-box"><div class="metric-val" id="tempLimitDisplay">55.0 °C</div><div class="metric-lbl">Ngưỡng an toàn</div></div>
+      </div>
+      <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="tempBar"></div></div></div>
+    </div>
+  </div>
+
+  <div class="grid-settings">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⚡ Điều Khiển Từ Xa (MOSFET - D5)</span>
+      </div>
+
+      <div class="control-row">
+        <div>
+          <strong>Nguồn 2 Cổng USB 5V</strong>
+          <div style="font-size: 0.82rem; color: var(--muted);" id="mosfetStateText">Đang đồng bộ...</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="mosfetToggle" onchange="sendCommand('mosfet', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div>
+          <strong>Tự động ngắt bảo vệ</strong>
+          <div style="font-size: 0.82rem; color: var(--muted);">Tự ngắt MOSFET khi quá nhiệt, quá tải hoặc pin yếu</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autoProtectToggle" onchange="sendCommand('autoProtect', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🛡️ Cài Đặt Ngưỡng Bảo Vệ</span>
+        <span class="badge bg-green" id="savedBadge">Đồng bộ Cloud</span>
+      </div>
+
+      <div class="threshold-grid">
+        <div class="field-box">
+          <label for="inCutoffV">Ngắt khi ắc quy dưới:</label>
+          <div class="field-input-row"><input type="number" id="inCutoffV" value="11.2" step="0.1" min="8.0" max="13.5"><span>V</span></div>
+        </div>
+        <div class="field-box">
+          <label for="inRecoverV">Mở lại khi ắc quy đạt:</label>
+          <div class="field-input-row"><input type="number" id="inRecoverV" value="12.0" step="0.1" min="9.0" max="14.5"><span>V</span></div>
+        </div>
+        <div class="field-box">
+          <label for="inMaxTemp">Ngắt quá nhiệt trên:</label>
+          <div class="field-input-row"><input type="number" id="inMaxTemp" value="55.0" step="0.5" min="30" max="95"><span>°C</span></div>
+        </div>
+        <div class="field-box">
+          <label for="inMaxPower">Ngắt quá công suất USB:</label>
+          <div class="field-input-row"><input type="number" id="inMaxPower" value="15.0" step="0.5" min="1" max="60"><span>W</span></div>
+        </div>
+      </div>
+
+      <button class="btn btn-save" onclick="saveSettings()">💾 Gửi & Lưu Ngưỡng Xuống ESP32</button>
+    </div>
+  </div>
+
+  <div class="grid-bottom">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📈 Biểu Đồ Áp Ắc Quy (V) & Nhiệt Độ (°C)</span>
+      </div>
+      <canvas id="liveChart"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="margin-bottom: 8px;">
+        <span class="card-title">📋 Nhật Ký Hệ Thống</span>
+        <button class="btn" style="background: #64748b; padding: 5px 10px;" onclick="clearLog()">Xóa log</button>
+      </div>
+      <div class="log-box" id="sysLog"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const FB_URL = "https://solar-esp32-760b2-default-rtdb.firebaseio.com";
+
+  let settingsInitialized = false;
+  let lastEventId = 0;
+  let lastHeartbeat = 0;
+  let staleCount = 0;
+  let isSending = false;
+
+  const historyBatV = [];
+  const historyTemp = [];
+  const maxPoints = 30;
+
+  function addLog(msg, type = "ok") {
+    const logBox = document.getElementById("sysLog");
+    const now = new Date().toLocaleTimeString("vi-VN");
+    const div = document.createElement("div");
+    div.className = "log-line";
+    const cls = type === "warn" ? "log-warn" : "log-ok";
+    div.innerHTML = `<span class="log-time">[${now}]</span> <span class="${cls}">${msg}</span>`;
+    logBox.appendChild(div);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function clearLog() { document.getElementById("sysLog").innerHTML = ""; }
+
+  async function sendCommand(key, val) {
+    isSending = true;
+    try {
+      await fetch(`${FB_URL}/control.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: val })
+      });
+      addLog(`Đã gửi lệnh điều khiển từ xa: ${key} = ${val ? "BẬT" : "TẮT"}`, "ok");
+    } catch (e) {
+      addLog("Lỗi gửi lệnh lên Firebase!", "warn");
+    }
+    setTimeout(() => { isSending = false; }, 1500);
+  }
+
+  async function saveSettings() {
+    const cut = parseFloat(document.getElementById("inCutoffV").value);
+    const rec = parseFloat(document.getElementById("inRecoverV").value);
+    const temp = parseFloat(document.getElementById("inMaxTemp").value);
+    const pow = parseFloat(document.getElementById("inMaxPower").value);
+
+    if (isNaN(cut) || isNaN(rec) || isNaN(temp) || isNaN(pow)) {
+      alert("Vui lòng nhập đầy đủ số hợp lệ!"); return;
+    }
+    if (rec <= cut) {
+      alert("Điện áp mở lại phải lớn hơn điện áp ngắt!"); return;
+    }
+
+    isSending = true;
+    try {
+      await fetch(`${FB_URL}/control.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cfgCut: cut, cfgRec: rec, cfgTemp: temp, cfgPow: pow })
+      });
+      const badge = document.getElementById("savedBadge");
+      badge.innerText = "Đã gửi lên Cloud!";
+      setTimeout(() => { badge.innerText = "Đồng bộ Cloud"; }, 2500);
+    } catch (e) {
+      addLog("Lỗi lưu ngưỡng lên Firebase!", "warn");
+    }
+    setTimeout(() => { isSending = false; }, 1500);
+  }
+
+  async function syncFromCloud() {
+    const connPill = document.getElementById("connPill");
+    const connText = document.getElementById("connText");
+
+    try {
+      const res = await fetch(`${FB_URL}/.json`);
+      const root = await res.json();
+
+      if (!root || !root.telemetry) {
+        connPill.className = "status-pill offline";
+        connText.innerText = "Chờ ESP32 kết nối Internet...";
+        return;
+      }
+
+      const d = root.telemetry;
+      const c = root.control || {};
+
+      // Kiểm tra xem ESP32 còn đang gửi dữ liệu mới không
+      if (d.hb === lastHeartbeat) {
+        staleCount++;
+      } else {
+        lastHeartbeat = d.hb;
+        staleCount = 0;
+      }
+
+      if (staleCount > 4) {
+        connPill.className = "status-pill offline";
+        connText.innerText = "ESP32 đang ngoại tuyến (Offline)";
+      } else {
+        connPill.className = "status-pill";
+        connText.innerText = "ESP32 Online (Qua Internet)";
+      }
+
+      const cfgCut = c.cfgCut !== undefined ? c.cfgCut : 11.2;
+      const cfgRec = c.cfgRec !== undefined ? c.cfgRec : 12.0;
+      const cfgTemp = c.cfgTemp !== undefined ? c.cfgTemp : 55.0;
+      const cfgPow = c.cfgPow !== undefined ? c.cfgPow : 15.0;
+
+      if (!settingsInitialized) {
+        document.getElementById("inCutoffV").value = cfgCut.toFixed(1);
+        document.getElementById("inRecoverV").value = cfgRec.toFixed(1);
+        document.getElementById("inMaxTemp").value = cfgTemp.toFixed(1);
+        document.getElementById("inMaxPower").value = cfgPow.toFixed(1);
+        settingsInitialized = true;
+      }
+      document.getElementById("tempLimitDisplay").innerText = cfgTemp.toFixed(1) + " °C";
+
+      if (!isSending) {
+        document.getElementById("mosfetToggle").checked = !!d.mosfet;
+        if (c.autoProtect !== undefined) {
+          document.getElementById("autoProtectToggle").checked = !!c.autoProtect;
+        }
+      }
+
+      if (d.eventId && d.eventId !== lastEventId) {
+        lastEventId = d.eventId;
+        addLog(d.eventMsg || "Cập nhật trạng thái", d.eventType || "ok");
+      }
+
+      // 1. Tấm pin
+      document.getElementById("solV").innerText = (d.pvV || 0).toFixed(2) + " V";
+      document.getElementById("solA").innerText = (d.pvA || 0).toFixed(2) + " A";
+      document.getElementById("solW").innerText = (d.pvW || 0).toFixed(1) + " W";
+      const solarBadge = document.getElementById("solarBadge");
+      solarBadge.innerText = (d.pvW || 0) > 1.5 ? "Đang sạc" : "Yếu / Không nắng";
+      solarBadge.className = (d.pvW || 0) > 1.5 ? "badge bg-green" : "badge bg-gray";
+
+      // 2. Ắc quy
+      const batV = d.batV || 0;
+      const batA = d.batA || 0;
+      document.getElementById("batV").innerText = batV.toFixed(2) + " V";
+      document.getElementById("batA").innerText = (batA >= 0 ? "+" : "") + batA.toFixed(2) + " A";
+      let pct = batV > 3.0 ? Math.round(((batV - 10.8) / (13.6 - 10.8)) * 100) : 0;
+      pct = Math.max(0, Math.min(100, pct));
+      document.getElementById("batPct").innerText = pct + "%";
+
+      const battBar = document.getElementById("battBar");
+      const battBadge = document.getElementById("battBadge");
+      battBar.style.width = pct + "%";
+      if (batV <= 3.0) {
+        battBar.style.background = "#94a3b8";
+        battBadge.innerText = "Chưa nối bình";
+        battBadge.className = "badge bg-gray";
+      } else if (batV <= cfgCut || pct <= 25) {
+        battBar.style.background = "var(--danger)";
+        battBadge.innerText = "Pin yếu!";
+        battBadge.className = "badge bg-red";
+      } else if (pct <= 60) {
+        battBar.style.background = "var(--warning)";
+        battBadge.innerText = "Trung bình";
+        battBadge.className = "badge bg-yellow";
+      } else {
+        battBar.style.background = "var(--success)";
+        battBadge.innerText = "Tốt / Đầy";
+        battBadge.className = "badge bg-green";
+      }
+
+      // 3. USB 5V
+      const usbV = d.usbV || 0;
+      const usbA = d.usbA || 0;
+      const usbW = d.usbW || 0;
+      document.getElementById("usbV").innerText = usbV.toFixed(2) + " V";
+      document.getElementById("usbA").innerText = usbA.toFixed(2) + " A";
+      document.getElementById("usbW").innerText = usbW.toFixed(1) + " W";
+      const usbBadge = document.getElementById("usbBadge");
+      const stateText = document.getElementById("mosfetStateText");
+      if (!d.mosfet) {
+        usbBadge.innerText = "Đã ngắt (OFF)";
+        usbBadge.className = "badge bg-red";
+        stateText.innerText = "Trạng thái: ĐÃ NGẮT (GPIO 5 = LOW)";
+      } else if (usbW > cfgPow) {
+        usbBadge.innerText = "Quá công suất!";
+        usbBadge.className = "badge bg-red";
+        stateText.innerText = "Trạng thái: CẢNH BÁO QUÁ TẢI";
+      } else if (usbW < 0.2) {
+        usbBadge.innerText = "Chờ tải (0W)";
+        usbBadge.className = "badge bg-gray";
+        stateText.innerText = "Trạng thái: ĐANG BẬT (Chưa cắm tải)";
+      } else {
+        usbBadge.innerText = "Đang sạc";
+        usbBadge.className = "badge bg-green";
+        stateText.innerText = "Trạng thái: ĐANG BẬT (Đang sạc)";
+      }
+
+      // 4. Nhiệt độ
+      const tempC = d.tempC !== undefined ? d.tempC : -127;
+      const validTemp = tempC > -50;
+      document.getElementById("tempVal").innerText = validTemp ? (tempC.toFixed(1) + " °C") : "Lỗi cảm biến";
+      const tempBar = document.getElementById("tempBar");
+      const tempBadge = document.getElementById("tempBadge");
+      if (!validTemp) {
+        tempBar.style.width = "0%";
+        tempBadge.innerText = "Mất kết nối";
+        tempBadge.className = "badge bg-gray";
+      } else {
+        const tempPct = Math.max(5, Math.min(100, ((tempC - 20) / (cfgTemp + 15 - 20)) * 100));
+        tempBar.style.width = tempPct + "%";
+        if (tempC >= cfgTemp) {
+          tempBar.style.background = "var(--danger)";
+          tempBadge.innerText = "Quá nhiệt!";
+          tempBadge.className = "badge bg-red";
+        } else if (tempC >= cfgTemp - 8) {
+          tempBar.style.background = "var(--warning)";
+          tempBadge.innerText = "Hơi nóng";
+          tempBadge.className = "badge bg-yellow";
+        } else {
+          tempBar.style.background = "var(--success)";
+          tempBadge.innerText = "Bình thường";
+          tempBadge.className = "badge bg-green";
+        }
+      }
+
+      // 5. Cảnh báo hệ thống
+      const alerts = [];
+      if (!d.inaOk) alerts.push("⚠️ Không tìm thấy cảm biến INA3221 (Địa chỉ 0x40) tại D18/D19!");
+      if (!validTemp) alerts.push("⚠️ Không đọc được cảm biến nhiệt độ DS18B20 tại chân D4!");
+      if (batV > 3.0 && batV <= cfgCut) alerts.push(`⚠️ ĐIỆN ÁP ẮC QUY THẤP: ${batV.toFixed(2)}V (Ngưỡng ngắt ${cfgCut}V)`);
+      if (validTemp && tempC >= cfgTemp) alerts.push(`🔥 CẢNH BÁO QUÁ NHIỆT: ${tempC.toFixed(1)}°C (Vượt ngưỡng ${cfgTemp}°C)`);
+      if (usbW > cfgPow) alerts.push(`⚡ QUÁ CÔNG SUẤT TẢI USB: ${usbW.toFixed(1)}W (Vượt ngưỡng ${cfgPow}W)`);
+
+      const alertPanel = document.getElementById("alertPanel");
+      const alertTitle = document.getElementById("alertTitle");
+      const alertCount = document.getElementById("alertCount");
+      const alertList = document.getElementById("alertList");
+
+      if (alerts.length > 0) {
+        alertPanel.className = "alert-panel danger";
+        alertTitle.innerText = "🚨 CẢNH BÁO HỆ THỐNG PHÁT HIỆN SỰ CỐ!";
+        alertCount.innerText = `${alerts.length} cảnh báo`;
+        alertList.innerHTML = alerts.map(a => `<li>${a}</li>`).join("");
+      } else {
+        alertPanel.className = "alert-panel";
+        alertTitle.innerText = "✅ TRẠNG THÁI HỆ THỐNG: BÌNH THƯỜNG";
+        alertCount.innerText = "0 cảnh báo";
+        alertList.innerHTML = "<li>Tất cả thông số điện áp, công suất tải và nhiệt độ đều nằm trong ngưỡng an toàn.</li>";
+      }
+
+      historyBatV.push(batV);
+      historyTemp.push(validTemp ? tempC : 0);
+      if (historyBatV.length > maxPoints) { historyBatV.shift(); historyTemp.shift(); }
+      drawChart();
+
+    } catch (e) {
+      connPill.className = "status-pill offline";
+      connText.innerText = "Lỗi kết nối mạng tới Firebase!";
+    }
+  }
+
+  function drawChart() {
+    const canvas = document.getElementById("liveChart");
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const y = (h / 5) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    if (historyBatV.length < 2) return;
+    const stepX = w / (maxPoints - 1);
+
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    historyBatV.forEach((val, idx) => {
+      const x = idx * stepX;
+      const clamped = Math.max(0, Math.min(16, val));
+      const y = h - (clamped / 16) * (h - 24) - 10;
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    historyTemp.forEach((val, idx) => {
+      const x = idx * stepX;
+      const clamped = Math.max(0, Math.min(90, val));
+      const y = h - (clamped / 90) * (h - 24) - 10;
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.font = "12px sans-serif";
+    ctx.fillStyle = "#0284c7"; ctx.fillText("● Áp Ắc Quy (0-16V)", 10, 16);
+    ctx.fillStyle = "#dc2626"; ctx.fillText("● Nhiệt Độ (0-90°C)", 145, 16);
+  }
+
+  window.addEventListener("resize", drawChart);
+  setInterval(syncFromCloud, 1500);
+  syncFromCloud();
+</script>
+</body>
+</html>
