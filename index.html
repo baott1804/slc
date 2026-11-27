@@ -17,22 +17,42 @@
     header {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
       gap: 10px; background: var(--card); padding: 14px 18px; border-radius: 12px;
-      border: 1px solid var(--border); margin-bottom: 14px;
+      border: 1px solid var(--border); margin-bottom: 12px;
     }
-    header h1 { font-size: 1.2rem; }
-    header p { font-size: 0.82rem; color: var(--muted); }
+    header h1 { font-size: 1.22rem; }
     .status-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-      border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+      border-radius: 999px; font-size: 0.84rem; font-weight: 700;
       background: #dcfce7; color: var(--success);
     }
     .status-pill.offline { background: #fee2e2; color: var(--danger); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
+    /* Thanh chuyển Tab */
+    .tab-bar {
+      display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      flex: 1; min-width: 180px; padding: 11px 16px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: all 0.2s ease;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary); color: #ffffff; border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
     .alert-panel {
       border-radius: 12px; padding: 14px 18px; margin-bottom: 14px;
       border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534;
       transition: all 0.25s ease;
+    }
+    .alert-panel.warn-soft {
+      border: 1px solid #fde68a; background: #fffbeb; color: #92400e;
     }
     .alert-panel.danger {
       border: 2px solid #ef4444; background: #fef2f2; color: #991b1b;
@@ -49,6 +69,12 @@
       display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
       gap: 14px; margin-bottom: 14px;
     }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 14px; margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
@@ -59,6 +85,7 @@
     .bg-green { background: #dcfce7; color: var(--success); }
     .bg-yellow { background: #fef3c7; color: var(--warning); }
     .bg-red { background: #fee2e2; color: var(--danger); }
+    .bg-blue { background: #e0f2fe; color: var(--primary); }
     .bg-gray { background: #f1f5f9; color: var(--muted); }
 
     .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
@@ -68,8 +95,29 @@
     .metric-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
 
     .bar-wrap { margin-top: 12px; }
-    .progress { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.3s, background 0.3s; }
+
+    /* Giao diện Tab 2: Năng lượng & Trạng thái sạc */
+    .energy-card-green {
+      background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+      border: 1px solid #bbf7d0;
+    }
+    .energy-card-blue {
+      background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+      border: 1px solid #bae6fd;
+    }
+    .energy-big { font-size: 2rem; font-weight: 800; margin: 8px 0 12px; }
+    .energy-sub-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.88rem;
+    }
+    .info-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.9rem; }
+    .info-table tr { border-bottom: 1px solid var(--border); }
+    .info-table tr:last-child { border-bottom: none; }
+    .info-table td { padding: 10px 4px; }
+    .info-table td:first-child { color: var(--muted); font-weight: 500; }
+    .info-table td:last-child { text-align: right; font-weight: 700; }
 
     .grid-settings { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin-bottom: 14px; }
     @media (max-width: 820px) { .grid-settings { grid-template-columns: 1fr; } }
@@ -128,14 +176,24 @@
   <header>
     <div>
       <h1>☀️ Solar Charge Cloud Monitor</h1>
-      <p>Giám sát & Điều khiển từ xa qua Internet • ESP32 & Firebase</p>
     </div>
     <div class="status-pill offline" id="connPill">
       <span class="dot"></span>
-      <span id="connText">Đang kết nối Cloud...</span>
+      <span id="connText">Not connected</span>
     </div>
   </header>
 
+  <!-- Thanh nút chuyển trang gọn gàng -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="btnTabMain" onclick="switchTab('main')">
+      📊 Giám Sát & Điều Khiển
+    </button>
+    <button class="tab-btn" id="btnTabEnergy" onclick="switchTab('energy')">
+      ⚡ Năng Lượng & Trạng Thái Sạc
+    </button>
+  </div>
+
+  <!-- Thanh trạng thái & chẩn đoán chung -->
   <div class="alert-panel" id="alertPanel">
     <div class="alert-header">
       <span id="alertTitle">✅ TRẠNG THÁI HỆ THỐNG: CHỜ DỮ LIỆU</span>
@@ -146,129 +204,236 @@
     </ul>
   </div>
 
-  <div class="grid-4">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1. Tấm Pin Mặt Trời</span>
-        <span class="badge bg-gray" id="solarBadge">--</span>
+  <!-- ================= TAB 1: GIÁM SÁT & ĐIỀU KHIỂN ================= -->
+  <div class="tab-content active" id="tabMain">
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">1. Tấm Pin Mặt Trời</span>
+          <span class="badge bg-gray" id="solarBadge">--</span>
+        </div>
+        <div class="metrics">
+          <div class="metric-box"><div class="metric-val" id="solV">0.00 V</div><div class="metric-lbl">Điện áp</div></div>
+          <div class="metric-box"><div class="metric-val" id="solA">0.00 A</div><div class="metric-lbl">Dòng sạc</div></div>
+          <div class="metric-box"><div class="metric-val" id="solW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
+        </div>
       </div>
-      <div class="metrics">
-        <div class="metric-box"><div class="metric-val" id="solV">0.0 V</div><div class="metric-lbl">Điện áp</div></div>
-        <div class="metric-box"><div class="metric-val" id="solA">0.00 A</div><div class="metric-lbl">Dòng sạc</div></div>
-        <div class="metric-box"><div class="metric-val" id="solW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">2. Bình Ắc Quy (12V)</span>
+          <span class="badge bg-gray" id="battBadge">--</span>
+        </div>
+        <div class="metrics">
+          <div class="metric-box"><div class="metric-val" id="batV">0.00 V</div><div class="metric-lbl">Điện áp</div></div>
+          <div class="metric-box"><div class="metric-val" id="batA">0.00 A</div><div class="metric-lbl">Dòng nạp/xả</div></div>
+          <div class="metric-box"><div class="metric-val" id="batPct">0%</div><div class="metric-lbl">Dung lượng</div></div>
+        </div>
+        <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="battBar"></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">3. Đầu Ra USB (2 Cổng)</span>
+          <span class="badge bg-gray" id="usbBadge">--</span>
+        </div>
+        <div class="metrics">
+          <div class="metric-box"><div class="metric-val" id="usbV">0.00 V</div><div class="metric-lbl">Áp ra USB</div></div>
+          <div class="metric-box"><div class="metric-val" id="usbA">0.00 A</div><div class="metric-lbl">Tổng dòng</div></div>
+          <div class="metric-box"><div class="metric-val" id="usbW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">4. Nhiệt Độ Hệ Thống</span>
+          <span class="badge bg-gray" id="tempBadge">--</span>
+        </div>
+        <div class="metrics-2">
+          <div class="metric-box"><div class="metric-val" id="tempVal">-- °C</div><div class="metric-lbl">Hiện tại</div></div>
+          <div class="metric-box"><div class="metric-val" id="tempLimitDisplay">55.0 °C</div><div class="metric-lbl">Ngưỡng an toàn</div></div>
+        </div>
+        <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="tempBar"></div></div></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">2. Bình Ắc Quy (12V)</span>
-        <span class="badge bg-gray" id="battBadge">--</span>
+    <div class="grid-settings">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚡ Điều Khiển Từ Xa (MOSFET - D5)</span>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <strong>Nguồn 2 Cổng USB 5V</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);" id="mosfetStateText">Đang đồng bộ...</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="mosfetToggle" onchange="sendCommand('mosfet', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <strong>Tự động ngắt bảo vệ</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">Tự ngắt MOSFET khi quá nhiệt, quá tải hoặc pin yếu</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autoProtectToggle" onchange="sendCommand('autoProtect', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
       </div>
-      <div class="metrics">
-        <div class="metric-box"><div class="metric-val" id="batV">0.0 V</div><div class="metric-lbl">Điện áp</div></div>
-        <div class="metric-box"><div class="metric-val" id="batA">0.00 A</div><div class="metric-lbl">Dòng nạp/xả</div></div>
-        <div class="metric-box"><div class="metric-val" id="batPct">0%</div><div class="metric-lbl">Dung lượng</div></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🛡️ Cài Đặt Ngưỡng Bảo Vệ</span>
+          <span class="badge bg-green" id="savedBadge">Đồng bộ Cloud</span>
+        </div>
+
+        <div class="threshold-grid">
+          <div class="field-box">
+            <label for="inCutoffV">Ngắt khi ắc quy dưới:</label>
+            <div class="field-input-row"><input type="number" id="inCutoffV" value="11.2" step="0.1" min="8.0" max="13.5"><span>V</span></div>
+          </div>
+          <div class="field-box">
+            <label for="inRecoverV">Mở lại khi ắc quy đạt:</label>
+            <div class="field-input-row"><input type="number" id="inRecoverV" value="12.0" step="0.1" min="9.0" max="14.5"><span>V</span></div>
+          </div>
+          <div class="field-box">
+            <label for="inMaxTemp">Ngắt quá nhiệt trên:</label>
+            <div class="field-input-row"><input type="number" id="inMaxTemp" value="55.0" step="0.5" min="30" max="95"><span>°C</span></div>
+          </div>
+          <div class="field-box">
+            <label for="inMaxPower">Ngắt quá công suất USB:</label>
+            <div class="field-input-row"><input type="number" id="inMaxPower" value="15.0" step="0.5" min="1" max="60"><span>W</span></div>
+          </div>
+        </div>
+
+        <button class="btn btn-save" onclick="saveSettings()">💾 Gửi & Lưu Ngưỡng Xuống ESP32</button>
       </div>
-      <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="battBar"></div></div></div>
     </div>
 
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">3. Đầu Ra USB (2 Cổng)</span>
-        <span class="badge bg-gray" id="usbBadge">--</span>
+    <div class="grid-bottom">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 Biểu Đồ Áp Ắc Quy (V) & Nhiệt Độ (°C)</span>
+        </div>
+        <canvas id="liveChart"></canvas>
       </div>
-      <div class="metrics">
-        <div class="metric-box"><div class="metric-val" id="usbV">0.00 V</div><div class="metric-lbl">Áp ra USB</div></div>
-        <div class="metric-box"><div class="metric-val" id="usbA">0.00 A</div><div class="metric-lbl">Tổng dòng</div></div>
-        <div class="metric-box"><div class="metric-val" id="usbW">0.0 W</div><div class="metric-lbl">Công suất</div></div>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">4. Nhiệt Độ Hệ Thống</span>
-        <span class="badge bg-gray" id="tempBadge">--</span>
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 8px;">
+          <span class="card-title">📋 Nhật Ký Hệ Thống</span>
+          <button class="btn" style="background: #64748b; padding: 5px 10px;" onclick="clearLog()">Xóa log</button>
+        </div>
+        <div class="log-box" id="sysLog"></div>
       </div>
-      <div class="metrics-2">
-        <div class="metric-box"><div class="metric-val" id="tempVal">-- °C</div><div class="metric-lbl">Hiện tại</div></div>
-        <div class="metric-box"><div class="metric-val" id="tempLimitDisplay">55.0 °C</div><div class="metric-lbl">Ngưỡng an toàn</div></div>
-      </div>
-      <div class="bar-wrap"><div class="progress"><div class="progress-fill" id="tempBar"></div></div></div>
     </div>
   </div>
 
-  <div class="grid-settings">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">⚡ Điều Khiển Từ Xa (MOSFET - D5)</span>
+  <!-- ================= TAB 2: TỔNG NĂNG LƯỢNG, SẠC PIN & KIỂM TRA DÂY ================= -->
+  <div class="tab-content" id="tabEnergy">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <span style="font-weight: 700; font-size: 1rem;">Tổng Quan Năng Lượng Tích Lũy</span>
+      <button class="btn" style="background: #64748b; padding: 5px 10px; font-size: 0.78rem;" onclick="resetEnergy()">Đặt lại Wh</button>
+    </div>
+
+    <!-- 2 Ô tổng năng lượng tạo ra và tiêu thụ -->
+    <div class="grid-2">
+      <div class="card energy-card-green">
+        <div style="color: var(--success); font-weight: 700; font-size: 0.9rem;">☀️ Năng lượng thu được hôm nay</div>
+        <div class="energy-big" style="color: var(--success);" id="genWhVal">0.00 Wh</div>
+        <div class="energy-sub-row">
+          <span style="color: var(--muted);">Công suất sạc hiện tại</span>
+          <strong id="genNowW">0.0 W</strong>
+        </div>
       </div>
 
-      <div class="control-row">
-        <div>
-          <strong>Nguồn 2 Cổng USB 5V</strong>
-          <div style="font-size: 0.82rem; color: var(--muted);" id="mosfetStateText">Đang đồng bộ...</div>
+      <div class="card energy-card-blue">
+        <div style="color: var(--primary); font-weight: 700; font-size: 0.9rem;">🔌 Năng lượng đã tiêu thụ</div>
+        <div class="energy-big" style="color: var(--primary);" id="usedWhVal">0.00 Wh</div>
+        <div class="energy-sub-row">
+          <span style="color: var(--muted);">Công suất tải hiện tại</span>
+          <strong id="usedNowW">0.0 W</strong>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="mosfetToggle" onchange="sendCommand('mosfet', this.checked)">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="control-row">
-        <div>
-          <strong>Tự động ngắt bảo vệ</strong>
-          <div style="font-size: 0.82rem; color: var(--muted);">Tự ngắt MOSFET khi quá nhiệt, quá tải hoặc pin yếu</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="autoProtectToggle" onchange="sendCommand('autoProtect', this.checked)">
-          <span class="slider"></span>
-        </label>
       </div>
     </div>
 
+    <!-- Khung Trạng Thái Sạc Pin -->
+    <div class="card" style="margin-bottom: 14px;">
+      <div class="card-header">
+        <span class="card-title" style="letter-spacing: 0.4px;">🔋 TRẠNG THÁI SẠC PIN</span>
+        <span class="badge bg-gray" id="chgStatusPill">Idle</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 700; margin-bottom: 10px;" id="chgMainText">
+        Chưa nối bình ắc quy
+      </div>
+
+      <div class="progress" style="height: 12px;">
+        <div class="progress-fill" id="chgBar"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+        <span style="font-size: 1.45rem; font-weight: 800; color: var(--success);" id="chgPctVal">0%</span>
+        <span style="font-size: 0.82rem; color: var(--muted);">Dung lượng ước tính</span>
+      </div>
+
+      <table class="info-table">
+        <thead>
+          <tr style="border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.82rem;">
+            <th style="text-align: left; padding-bottom: 6px;">Thông số</th>
+            <th style="text-align: right; padding-bottom: 6px;">Giá trị</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Điện áp pin</td>
+            <td id="chgDetailV">0.00 V</td>
+          </tr>
+          <tr>
+            <td>Dòng sạc / xả (CH2)</td>
+            <td id="chgDetailA">0.00 A</td>
+          </tr>
+          <tr>
+            <td>Công suất sạc / xả</td>
+            <td id="chgDetailW">0.0 W</td>
+          </tr>
+          <tr>
+            <td>Trạng thái</td>
+            <td id="chgDetailState">--</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Khung Kiểm Tra Kết Nối Dây Dẫn 3 Kênh -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🛡️ Cài Đặt Ngưỡng Bảo Vệ</span>
-        <span class="badge bg-green" id="savedBadge">Đồng bộ Cloud</span>
+        <span class="card-title">🔍 Chẩn Đoán Kết Nối Dây Dẫn & Cảm Biến</span>
       </div>
-
-      <div class="threshold-grid">
-        <div class="field-box">
-          <label for="inCutoffV">Ngắt khi ắc quy dưới:</label>
-          <div class="field-input-row"><input type="number" id="inCutoffV" value="11.2" step="0.1" min="8.0" max="13.5"><span>V</span></div>
-        </div>
-        <div class="field-box">
-          <label for="inRecoverV">Mở lại khi ắc quy đạt:</label>
-          <div class="field-input-row"><input type="number" id="inRecoverV" value="12.0" step="0.1" min="9.0" max="14.5"><span>V</span></div>
-        </div>
-        <div class="field-box">
-          <label for="inMaxTemp">Ngắt quá nhiệt trên:</label>
-          <div class="field-input-row"><input type="number" id="inMaxTemp" value="55.0" step="0.5" min="30" max="95"><span>°C</span></div>
-        </div>
-        <div class="field-box">
-          <label for="inMaxPower">Ngắt quá công suất USB:</label>
-          <div class="field-input-row"><input type="number" id="inMaxPower" value="15.0" step="0.5" min="1" max="60"><span>W</span></div>
-        </div>
-      </div>
-
-      <button class="btn btn-save" onclick="saveSettings()">💾 Gửi & Lưu Ngưỡng Xuống ESP32</button>
-    </div>
-  </div>
-
-  <div class="grid-bottom">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">📈 Biểu Đồ Áp Ắc Quy (V) & Nhiệt Độ (°C)</span>
-      </div>
-      <canvas id="liveChart"></canvas>
-    </div>
-
-    <div class="card">
-      <div class="card-header" style="margin-bottom: 8px;">
-        <span class="card-title">📋 Nhật Ký Hệ Thống</span>
-        <button class="btn" style="background: #64748b; padding: 5px 10px;" onclick="clearLog()">Xóa log</button>
-      </div>
-      <div class="log-box" id="sysLog"></div>
+      <table class="info-table" style="margin-top: 0;">
+        <tbody>
+          <tr>
+            <td>Kênh 1 (Tấm pin mặt trời)</td>
+            <td id="diagCh1">--</td>
+          </tr>
+          <tr>
+            <td>Kênh 2 (Ắc quy / Pin lưu trữ)</td>
+            <td id="diagCh2">--</td>
+          </tr>
+          <tr>
+            <td>Kênh 3 (Đầu ra USB 5V)</td>
+            <td id="diagCh3">--</td>
+          </tr>
+          <tr>
+            <td>Cảm biến INA3221 & DS18B20</td>
+            <td id="diagSensors">--</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -282,9 +447,31 @@
   let staleCount = 0;
   let isSending = false;
 
+  // Tích lũy năng lượng Wh (lưu vào localStorage để không bị mất khi tải lại trang)
+  let totalGenWh = parseFloat(localStorage.getItem("solar_gen_wh") || "0");
+  let totalUsedWh = parseFloat(localStorage.getItem("solar_used_wh") || "0");
+  let lastEnergyTick = Date.now();
+
   const historyBatV = [];
   const historyTemp = [];
   const maxPoints = 30;
+
+  function switchTab(tabName) {
+    document.getElementById("tabMain").classList.toggle("active", tabName === "main");
+    document.getElementById("tabEnergy").classList.toggle("active", tabName === "energy");
+    document.getElementById("btnTabMain").classList.toggle("active", tabName === "main");
+    document.getElementById("btnTabEnergy").classList.toggle("active", tabName === "energy");
+    if (tabName === "main") drawChart();
+  }
+
+  function resetEnergy() {
+    totalGenWh = 0;
+    totalUsedWh = 0;
+    localStorage.setItem("solar_gen_wh", "0");
+    localStorage.setItem("solar_used_wh", "0");
+    document.getElementById("genWhVal").innerText = "0.00 Wh";
+    document.getElementById("usedWhVal").innerText = "0.00 Wh";
+  }
 
   function addLog(msg, type = "ok") {
     const logBox = document.getElementById("sysLog");
@@ -353,14 +540,13 @@
 
       if (!root || !root.telemetry) {
         connPill.className = "status-pill offline";
-        connText.innerText = "Chờ ESP32 kết nối Internet...";
+        connText.innerText = "Not connected";
         return;
       }
 
       const d = root.telemetry;
       const c = root.control || {};
 
-      // Kiểm tra xem ESP32 còn đang gửi dữ liệu mới không
       if (d.hb === lastHeartbeat) {
         staleCount++;
       } else {
@@ -368,12 +554,13 @@
         staleCount = 0;
       }
 
-      if (staleCount > 4) {
+      const isOnline = (staleCount <= 4);
+      if (!isOnline) {
         connPill.className = "status-pill offline";
-        connText.innerText = "ESP32 đang ngoại tuyến (Offline)";
+        connText.innerText = "Not connected";
       } else {
         connPill.className = "status-pill";
-        connText.innerText = "ESP32 Online (Qua Internet)";
+        connText.innerText = "Connected";
       }
 
       const cfgCut = c.cfgCut !== undefined ? c.cfgCut : 11.2;
@@ -402,27 +589,42 @@
         addLog(d.eventMsg || "Cập nhật trạng thái", d.eventType || "ok");
       }
 
-      // 1. Tấm pin
-      document.getElementById("solV").innerText = (d.pvV || 0).toFixed(2) + " V";
-      document.getElementById("solA").innerText = (d.pvA || 0).toFixed(2) + " A";
-      document.getElementById("solW").innerText = (d.pvW || 0).toFixed(1) + " W";
-      const solarBadge = document.getElementById("solarBadge");
-      solarBadge.innerText = (d.pvW || 0) > 1.5 ? "Đang sạc" : "Yếu / Không nắng";
-      solarBadge.className = (d.pvW || 0) > 1.5 ? "badge bg-green" : "badge bg-gray";
+      // 1. Tấm pin mặt trời (CH1)
+      const pvV = d.pvV || 0;
+      const pvA = d.pvA || 0;
+      const pvW = d.pvW || 0;
+      document.getElementById("solV").innerText = pvV.toFixed(2) + " V";
+      document.getElementById("solA").innerText = pvA.toFixed(2) + " A";
+      document.getElementById("solW").innerText = pvW.toFixed(1) + " W";
 
-      // 2. Ắc quy
+      const solarBadge = document.getElementById("solarBadge");
+      const noSunlight = (pvV < 2.0 && pvW < 0.2);
+      if (noSunlight) {
+        solarBadge.innerText = "Không có nắng";
+        solarBadge.className = "badge bg-gray";
+      } else if (pvW > 1.0) {
+        solarBadge.innerText = "Đang nhận nắng";
+        solarBadge.className = "badge bg-green";
+      } else {
+        solarBadge.innerText = "Nắng yếu";
+        solarBadge.className = "badge bg-yellow";
+      }
+
+      // 2. Bình Ắc Quy 12V (CH2)
       const batV = d.batV || 0;
       const batA = d.batA || 0;
+      const hasBattery = (batV > 3.0);
       document.getElementById("batV").innerText = batV.toFixed(2) + " V";
       document.getElementById("batA").innerText = (batA >= 0 ? "+" : "") + batA.toFixed(2) + " A";
-      let pct = batV > 3.0 ? Math.round(((batV - 10.8) / (13.6 - 10.8)) * 100) : 0;
+
+      let pct = hasBattery ? Math.round(((batV - 10.8) / (13.6 - 10.8)) * 100) : 0;
       pct = Math.max(0, Math.min(100, pct));
       document.getElementById("batPct").innerText = pct + "%";
 
       const battBar = document.getElementById("battBar");
       const battBadge = document.getElementById("battBadge");
       battBar.style.width = pct + "%";
-      if (batV <= 3.0) {
+      if (!hasBattery) {
         battBar.style.background = "#94a3b8";
         battBadge.innerText = "Chưa nối bình";
         battBadge.className = "badge bg-gray";
@@ -440,19 +642,26 @@
         battBadge.className = "badge bg-green";
       }
 
-      // 3. USB 5V
+      // 3. Đầu Ra USB 5V (CH3)
       const usbV = d.usbV || 0;
       const usbA = d.usbA || 0;
       const usbW = d.usbW || 0;
+      const ch3WireFault = (!!d.mosfet && usbV < 1.0); // MOSFET đang BẬT nhưng không có áp trên CH3
+
       document.getElementById("usbV").innerText = usbV.toFixed(2) + " V";
       document.getElementById("usbA").innerText = usbA.toFixed(2) + " A";
       document.getElementById("usbW").innerText = usbW.toFixed(1) + " W";
+
       const usbBadge = document.getElementById("usbBadge");
       const stateText = document.getElementById("mosfetStateText");
       if (!d.mosfet) {
         usbBadge.innerText = "Đã ngắt (OFF)";
         usbBadge.className = "badge bg-red";
         stateText.innerText = "Trạng thái: ĐÃ NGẮT (GPIO 5 = LOW)";
+      } else if (ch3WireFault) {
+        usbBadge.innerText = "Lỗi dây / Mất áp CH3";
+        usbBadge.className = "badge bg-red";
+        stateText.innerText = "Trạng thái: ĐANG BẬT (Không thấy áp CH3)";
       } else if (usbW > cfgPow) {
         usbBadge.innerText = "Quá công suất!";
         usbBadge.className = "badge bg-red";
@@ -462,12 +671,12 @@
         usbBadge.className = "badge bg-gray";
         stateText.innerText = "Trạng thái: ĐANG BẬT (Chưa cắm tải)";
       } else {
-        usbBadge.innerText = "Đang sạc";
+        usbBadge.innerText = "Đang sạc tải";
         usbBadge.className = "badge bg-green";
-        stateText.innerText = "Trạng thái: ĐANG BẬT (Đang sạc)";
+        stateText.innerText = "Trạng thái: ĐANG BẬT (Đang cấp nguồn)";
       }
 
-      // 4. Nhiệt độ
+      // 4. Nhiệt Độ Hệ Thống
       const tempC = d.tempC !== undefined ? d.tempC : -127;
       const validTemp = tempC > -50;
       document.getElementById("tempVal").innerText = validTemp ? (tempC.toFixed(1) + " °C") : "Lỗi cảm biến";
@@ -495,44 +704,156 @@
         }
       }
 
-      // 5. Cảnh báo hệ thống
-      const alerts = [];
-      if (!d.inaOk) alerts.push("⚠️ Không tìm thấy cảm biến INA3221 (Địa chỉ 0x40) tại D18/D19!");
-      if (!validTemp) alerts.push("⚠️ Không đọc được cảm biến nhiệt độ DS18B20 tại chân D4!");
-      if (batV > 3.0 && batV <= cfgCut) alerts.push(`⚠️ ĐIỆN ÁP ẮC QUY THẤP: ${batV.toFixed(2)}V (Ngưỡng ngắt ${cfgCut}V)`);
-      if (validTemp && tempC >= cfgTemp) alerts.push(`🔥 CẢNH BÁO QUÁ NHIỆT: ${tempC.toFixed(1)}°C (Vượt ngưỡng ${cfgTemp}°C)`);
-      if (usbW > cfgPow) alerts.push(`⚡ QUÁ CÔNG SUẤT TẢI USB: ${usbW.toFixed(1)}W (Vượt ngưỡng ${cfgPow}W)`);
+      // ================= CẬP NHẬT TAB 2: NĂNG LƯỢNG & TRẠNG THÁI SẠC PIN =================
+      const nowTick = Date.now();
+      const dtHours = (nowTick - lastEnergyTick) / 3600000.0;
+      lastEnergyTick = nowTick;
+
+      if (isOnline && dtHours > 0 && dtHours < 0.05) {
+        totalGenWh += pvW * dtHours;
+        totalUsedWh += usbW * dtHours;
+        localStorage.setItem("solar_gen_wh", totalGenWh.toFixed(4));
+        localStorage.setItem("solar_used_wh", totalUsedWh.toFixed(4));
+      }
+
+      document.getElementById("genWhVal").innerText = totalGenWh.toFixed(2) + " Wh";
+      document.getElementById("genNowW").innerText = pvW.toFixed(1) + " W";
+      document.getElementById("usedWhVal").innerText = totalUsedWh.toFixed(2) + " Wh";
+      document.getElementById("usedNowW").innerText = usbW.toFixed(1) + " W";
+
+      // Trạng thái sạc pin (Tự động khớp cả 2 chiều đấu dây Shunt)
+      const chgPill = document.getElementById("chgStatusPill");
+      const chgMain = document.getElementById("chgMainText");
+      const chgBar = document.getElementById("chgBar");
+      const chgPctEl = document.getElementById("chgPctVal");
+      const chgDetailV = document.getElementById("chgDetailV");
+      const chgDetailA = document.getElementById("chgDetailA");
+      const chgDetailW = document.getElementById("chgDetailW");
+      const chgDetailState = document.getElementById("chgDetailState");
+
+      chgBar.style.width = pct + "%";
+      chgPctEl.innerText = pct + "%";
+      chgDetailV.innerText = batV.toFixed(2) + " V";
+      chgDetailA.innerText = Math.abs(batA).toFixed(2) + " A";
+
+      if (!hasBattery) {
+        chgPill.innerText = "Disconnected";
+        chgPill.className = "badge bg-gray";
+        chgMain.innerText = "🔌 Chưa kết nối bình ắc quy (CH2)";
+        chgBar.style.background = "#94a3b8";
+        chgPctEl.style.color = "var(--muted)";
+        chgDetailW.innerText = "0.0 W";
+        chgDetailState.innerText = "Chưa nối bình / Hở dây CH2";
+      } else {
+        const absBatW = batV * Math.abs(batA);
+        const isChargingByShunt = (batA > 0.05) || (batA < -0.05 && pvW > usbW + 1.0);
+        const isChargingBySolar = (pvW > 1.5 && Math.abs(batA) <= 0.05);
+
+        if (pct >= 98 && pvW > 0.5) {
+          chgPill.innerText = "Full";
+          chgPill.className = "badge bg-green";
+          chgMain.innerText = "✅ Pin đã đầy (Duy trì thả nổi)";
+          chgBar.style.background = "var(--success)";
+          chgPctEl.style.color = "var(--success)";
+          chgDetailW.innerText = absBatW.toFixed(1) + " W";
+          chgDetailState.innerText = "Đầy pin";
+        } else if (isChargingByShunt || isChargingBySolar) {
+          const chargePower = absBatW > 0.3 ? absBatW : pvW;
+          chgPill.innerText = "Charging";
+          chgPill.className = "badge bg-green";
+          chgMain.innerText = "⚡ Đang sạc từ năng lượng mặt trời";
+          chgBar.style.background = "var(--success)";
+          chgPctEl.style.color = "var(--success)";
+          chgDetailW.innerText = chargePower.toFixed(1) + " W";
+          chgDetailState.innerText = "Đang nạp";
+        } else if (Math.abs(batA) > 0.05) {
+          chgPill.innerText = "Discharging";
+          chgPill.className = "badge bg-yellow";
+          chgMain.innerText = "🔋 Đang xả cấp nguồn cho tải";
+          chgBar.style.background = "var(--warning)";
+          chgPctEl.style.color = "var(--warning)";
+          chgDetailW.innerText = absBatW.toFixed(1) + " W";
+          chgDetailState.innerText = "Đang xả";
+        } else {
+          chgPill.innerText = "Standby";
+          chgPill.className = "badge bg-blue";
+          chgMain.innerText = "⏸️ Chờ (Không sạc / Không tải)";
+          chgBar.style.background = "var(--primary)";
+          chgPctEl.style.color = "var(--primary)";
+          chgDetailW.innerText = "0.0 W";
+          chgDetailState.innerText = "Chờ hoạt động";
+        }
+      }
+
+      // Chẩn đoán dây dẫn 3 kênh
+      document.getElementById("diagCh1").innerHTML = noSunlight
+        ? '<span style="color: var(--warning);">☀️ Không có ánh sáng mặt trời (hoặc chưa nối tấm pin)</span>'
+        : '<span style="color: var(--success);">✅ Có điện áp đầu vào (' + pvV.toFixed(1) + 'V)</span>';
+
+      document.getElementById("diagCh2").innerHTML = !hasBattery
+        ? '<span style="color: var(--danger);">⚠️ Không thấy áp ắc quy (Kiểm tra dây CH2)</span>'
+        : '<span style="color: var(--success);">✅ Đã kết nối bình (' + batV.toFixed(1) + 'V)</span>';
+
+      document.getElementById("diagCh3").innerHTML = !d.mosfet
+        ? '<span style="color: var(--muted);">⏸️ Đang tắt chủ động qua MOSFET</span>'
+        : (ch3WireFault
+            ? '<span style="color: var(--danger);">❌ Hỏng/hở dây CH3 hoặc mất nguồn vào USB</span>'
+            : '<span style="color: var(--success);">✅ Dây dẫn & đầu ra 5V hoạt động tốt</span>');
+
+      document.getElementById("diagSensors").innerHTML = (d.inaOk && validTemp)
+        ? '<span style="color: var(--success);">✅ INA3221 & DS18B20 kết nối tốt</span>'
+        : '<span style="color: var(--danger);">❌ Lỗi dây tín hiệu cảm biến!</span>';
+
+      // ================= THANH CẢNH BÁO & TRẠNG THÁI TỔNG =================
+      const dangerAlerts = [];
+      const infoNotices = [];
+
+      if (!d.inaOk) dangerAlerts.push("⚠️ Không tìm thấy cảm biến INA3221 (Địa chỉ 0x40) tại D18/D19!");
+      if (!validTemp) dangerAlerts.push("⚠️ Không đọc được cảm biến nhiệt độ DS18B20 tại chân D4!");
+      if (ch3WireFault) dangerAlerts.push("🔌 LỖI KÊNH 3 (USB): Công tắc đang BẬT nhưng không đo được điện áp (Kiểm tra dây CH3 hoặc nguồn vào)!");
+      if (hasBattery && batV <= cfgCut) dangerAlerts.push(`⚠️ ĐIỆN ÁP ẮC QUY THẤP: ${batV.toFixed(2)}V (Ngưỡng ngắt ${cfgCut}V)`);
+      if (validTemp && tempC >= cfgTemp) dangerAlerts.push(`🔥 CẢNH BÁO QUÁ NHIỆT: ${tempC.toFixed(1)}°C (Vượt ngưỡng ${cfgTemp}°C)`);
+      if (usbW > cfgPow) dangerAlerts.push(`⚡ QUÁ CÔNG SUẤT TẢI USB: ${usbW.toFixed(1)}W (Vượt ngưỡng ${cfgPow}W)`);
+
+      if (noSunlight) infoNotices.push("☁️ Kênh 1: Không có ánh sáng mặt trời (Tấm pin 0W).");
+      if (!hasBattery) infoNotices.push("🔋 Kênh 2: Chưa có kết nối pin / bình ắc quy (hoặc hở dây CH2).");
 
       const alertPanel = document.getElementById("alertPanel");
       const alertTitle = document.getElementById("alertTitle");
       const alertCount = document.getElementById("alertCount");
       const alertList = document.getElementById("alertList");
 
-      if (alerts.length > 0) {
+      if (dangerAlerts.length > 0) {
         alertPanel.className = "alert-panel danger";
-        alertTitle.innerText = "🚨 CẢNH BÁO HỆ THỐNG PHÁT HIỆN SỰ CỐ!";
-        alertCount.innerText = `${alerts.length} cảnh báo`;
-        alertList.innerHTML = alerts.map(a => `<li>${a}</li>`).join("");
+        alertTitle.innerText = "🚨 PHÁT HIỆN CẢNH BÁO / LỖI KẾT NỐI!";
+        alertCount.innerText = `${dangerAlerts.length} cảnh báo`;
+        alertList.innerHTML = [...dangerAlerts, ...infoNotices].map(a => `<li>${a}</li>`).join("");
+      } else if (infoNotices.length > 0) {
+        alertPanel.className = "alert-panel warn-soft";
+        alertTitle.innerText = "ℹ️ TRẠNG THÁI KẾT NỐI NGUỒN";
+        alertCount.innerText = `${infoNotices.length} lưu ý`;
+        alertList.innerHTML = infoNotices.map(a => `<li>${a}</li>`).join("");
       } else {
         alertPanel.className = "alert-panel";
         alertTitle.innerText = "✅ TRẠNG THÁI HỆ THỐNG: BÌNH THƯỜNG";
         alertCount.innerText = "0 cảnh báo";
-        alertList.innerHTML = "<li>Tất cả thông số điện áp, công suất tải và nhiệt độ đều nằm trong ngưỡng an toàn.</li>";
+        alertList.innerHTML = "<li>Tất cả 3 kênh nguồn, dây dẫn và nhiệt độ đều hoạt động ổn định.</li>";
       }
 
       historyBatV.push(batV);
-      historyTemp.push(validTemp ? tempC : 0);
+      historyTemp.push(validTemp ? tempC : 20);
       if (historyBatV.length > maxPoints) { historyBatV.shift(); historyTemp.shift(); }
       drawChart();
 
     } catch (e) {
       connPill.className = "status-pill offline";
-      connText.innerText = "Lỗi kết nối mạng tới Firebase!";
+      connText.innerText = "Not connected";
     }
   }
 
   function drawChart() {
     const canvas = document.getElementById("liveChart");
+    if (!canvas || canvas.offsetParent === null) return;
     const ctx = canvas.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
@@ -565,15 +886,15 @@
     ctx.beginPath();
     historyTemp.forEach((val, idx) => {
       const x = idx * stepX;
-      const clamped = Math.max(0, Math.min(90, val));
-      const y = h - (clamped / 90) * (h - 24) - 10;
+      const clamped = Math.max(20, Math.min(60, val));
+      const y = h - ((clamped - 20) / 40) * (h - 24) - 10;
       if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
 
     ctx.font = "12px sans-serif";
     ctx.fillStyle = "#0284c7"; ctx.fillText("● Áp Ắc Quy (0-16V)", 10, 16);
-    ctx.fillStyle = "#dc2626"; ctx.fillText("● Nhiệt Độ (0-90°C)", 145, 16);
+    ctx.fillStyle = "#dc2626"; ctx.fillText("● Nhiệt Độ (20-60°C)", 145, 16);
   }
 
   window.addEventListener("resize", drawChart);
